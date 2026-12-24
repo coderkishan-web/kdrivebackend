@@ -36,6 +36,7 @@ const uploadLimiter = createRateLimiter({
   message: 'Too many upload requests. Please try again shortly.',
 })
 
+app.get('/', (_req, res) => res.json({ status: 'ok', service: 'kdrive-backend' }))
 app.get('/health', (_req, res) => res.json({ status: 'ok' }))
 app.use('/api', publicApiRouter)
 app.use('/public', publicRouter)
@@ -51,3 +52,5 @@ app.use('/invites', inviteRouter)
 app.use('/audit-logs', auditLogRouter)
 app.use('/system', systemRouter)
 app.use(errorMiddleware)
+
+export default app
