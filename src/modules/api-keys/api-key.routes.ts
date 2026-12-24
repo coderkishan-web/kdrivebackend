@@ -1,11 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../../config/prisma.js'
-import { requireAuth, type AuthRequest } from '../../middleware/auth.middleware.js'
+import { requireAdmin, requireAuth, type AuthRequest } from '../../middleware/auth.middleware.js'
 import { hashToken, randomToken } from '../../utils/crypto.js'
 
 export const apiKeyRouter = Router()
-apiKeyRouter.use(requireAuth)
+apiKeyRouter.use(requireAuth, requireAdmin)
 
 const createSchema = z.object({ name: z.string().trim().min(1).max(191), expiresAt: z.string().datetime().nullable().optional() })
 const scopes = ['files:upload']
