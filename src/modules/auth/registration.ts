@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js'
 import { env } from '../../config/env.js'
+import { ADMIN_EMAIL } from '../../middleware/auth.middleware.js'
 import { randomToken } from '../../utils/crypto.js'
 import { hashPassword } from '../../utils/password.js'
 
@@ -15,18 +16,16 @@ export async function isRegistrationOpen() {
   return env.ALLOW_REGISTRATION || hasNoUsers()
 }
 
-// Only the very first account on an instance becomes the admin. Existing installs get
-// their oldest account promoted by the user_roles migration; use `npm run user:set-role`
-// to change it afterwards.
-export async function roleForNewUser(): Promise<UserRole> {
-  return (await hasNoUsers()) ? 'admin' : 'user'
+export async function roleForNewUser(email: string): Promise<UserRole> {
+  return email.trim().toLowerCase() === ADMIN_EMAIL ? 'admin' : 'user'
 }
 
 // Google sign-in for an existing email logs into that account. A new email creates an
 // account only while registration is open; otherwise this returns null.
 export async function findOrCreateGoogleUser(email: string, name: string) {
+  const expectedRole = await roleForNewUser(email)
   const existing = await prisma.user.findUnique({ where: { email } })
-  if (existing) return prisma.user.update({ where: { id: existing.id }, data: { name } })
+  if (existing) return prisma.user.update({ where: { id: existing.id }, data: { name, role: expectedRole } })
   if (!(await isRegistrationOpen())) return null
-  return prisma.user.create({ data: { email, name, passwordHash: await hashPassword(randomToken(32)), role: await roleForNewUser() } })
+  return prisma.user.create({ data: { email, name, passwordHash: await hashPassword(randomToken(32)), role: expectedRole } })
 }
