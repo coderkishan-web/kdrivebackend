@@ -120,20 +120,10 @@ export async function syncGoogleAppFolderFiles(accountId: string, userId: string
   const drive = google.drive({ version: 'v3', auth })
   const appFolderId = await ensureGoogleAppFolder(account)
 
-  const userFolders = await prisma.folder.findMany({
-    where: { userId, connectedAccountId: account.id, deletedAt: null },
-    select: { id: true, providerFolderId: true }
-  })
-  const parentIds = [
-    appFolderId,
-    ...userFolders.map((f) => f.providerFolderId).filter((id): id is string => !!id)
-  ]
-
   const driveFiles: DriveFileMetadata[] = []
   let pageToken: string | undefined
 
-  const parentsQuery = parentIds.map((id) => `'${id}' in parents`).join(' or ')
-  const q = `(${parentsQuery}) and mimeType != '${googleDriveFolderMimeType}' and trashed = false`
+  const q = `mimeType != '${googleDriveFolderMimeType}' and trashed = false`
 
   do {
     const response = await drive.files.list({
@@ -158,6 +148,10 @@ export async function syncGoogleAppFolderFiles(accountId: string, userId: string
   let updated = 0
   let deleted = 0
 
+  const userFolders = await prisma.folder.findMany({
+    where: { userId, connectedAccountId: account.id, deletedAt: null },
+    select: { id: true, providerFolderId: true },
+  })
   const folderIdMap = new Map(userFolders.map((f) => [f.providerFolderId, f.id]))
 
   for (const driveFile of driveFiles) {

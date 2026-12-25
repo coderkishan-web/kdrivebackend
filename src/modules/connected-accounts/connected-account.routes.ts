@@ -8,7 +8,7 @@ import { HttpError } from '../../utils/http-error.js'
 import { requireAuth, type AuthRequest } from '../../middleware/auth.middleware.js'
 import { decryptText, encryptText, hashToken, randomToken } from '../../utils/crypto.js'
 import { findOrCreateGoogleUser } from '../auth/registration.js'
-import { createOAuthClient, syncGoogleQuota } from '../google/google.service.js'
+import { createOAuthClient, syncGoogleAppFolderFiles, syncGoogleQuota } from '../google/google.service.js'
 import { syncS3Quota, testS3Connection } from '../s3/s3.service.js'
 
 export const connectedAccountRouter = Router()
@@ -233,6 +233,7 @@ connectedAccountRouter.get('/google/callback', async (req, res, next) => {
       })
       await prisma.oauthState.update({ where: { id: oauthState.id }, data: { usedAt: new Date(), userId: user.id } })
       await syncGoogleQuota(account.id).catch(() => undefined)
+      await syncGoogleAppFolderFiles(account.id, user.id).catch(() => undefined)
       const handoffToken = randomToken()
       await prisma.authHandoff.create({ data: { userId: user.id, tokenHash: hashToken(handoffToken), expiresAt: new Date(Date.now() + 5 * 60_000) } })
       return res.redirect(`${env.FRONTEND_URL}/google-auth?token=${handoffToken}`)
@@ -273,6 +274,7 @@ connectedAccountRouter.get('/google/callback', async (req, res, next) => {
     })
     await prisma.oauthState.update({ where: { id: oauthState.id }, data: { usedAt: new Date() } })
     await syncGoogleQuota(account.id)
+    await syncGoogleAppFolderFiles(account.id, oauthState.userId).catch(() => undefined)
     return res.redirect(`${env.FRONTEND_URL}/google-connected?status=success`)
   } catch (error) {
     console.error('Google OAuth callback failed:', error)
