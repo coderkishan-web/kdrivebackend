@@ -2,9 +2,9 @@ import { google } from 'googleapis'
 import { prisma } from '../config/prisma.js'
 import { getAuthedGoogleClient } from '../modules/google/google.service.js'
 
-// Older versions of 9Drive gave every uploaded Google Drive file an
+// Older versions of kdrive gave every uploaded Google Drive file an
 // "anyone with the link can edit" permission. This script removes those
-// public permissions from files tracked by 9Drive.
+// public permissions from files tracked by kdrive.
 //
 //   npm run drive:revoke-public -- --dry-run   # report only, change nothing
 //   npm run drive:revoke-public                # remove public edit access
